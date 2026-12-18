@@ -99,6 +99,14 @@ class BankSyncService
 
         $message = implode(' · ', $messages) ?: 'Keine neuen Umsätze.';
 
+        $payments = app(\App\Services\TransferMatcher::class)->autoMergeCardPayments($connection->user_id);
+
+        if ($payments > 0) {
+            $message .= $payments === 1
+                ? ' · 1 Kartenzahlung als Umbuchung verbunden'
+                : " · {$payments} Kartenzahlungen als Umbuchungen verbunden";
+        }
+
         $transfers = app(\App\Services\TransferMatcher::class)->count($connection->user_id);
 
         if ($transfers > 0) {

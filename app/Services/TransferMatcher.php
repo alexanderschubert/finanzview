@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\CreditCard;
 use App\Models\Transaction;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -65,6 +66,42 @@ class TransferMatcher
         }
 
         return collect($pairs)->sortByDesc(fn ($pair) => $pair['expense']->transaction_date)->values();
+    }
+
+    /**
+     * Zahlung der Kartenabrechnung („ZAHLUNG/ÜBERWEISUNG ERHALTEN BESTEN DANK“)
+     * im Kartenkonto mit der passenden Abbuchung vom Girokonto zur Umbuchung
+     * zusammenfassen. Die Karte ist danach um den Betrag ausgeglichen, das
+     * Girokonto trägt die Abbuchung nur einmal.
+     *
+     * Fehlt die Abbuchung noch (Girokonto nicht importiert), bleibt die Zahlung
+     * unverändert und wird beim nächsten Import verbunden.
+     *
+     * @return int Anzahl zusammengefasster Zahlungen
+     */
+    public function autoMergeCardPayments(int $userId): int
+    {
+        $cardAccountIds = CreditCard::query()->where('user_id', $userId)->whereNotNull('card_account_id')->pluck('card_account_id')->all();
+        $merged = 0;
+
+        foreach ($this->suggestions($userId) as $pair) {
+            $income = $pair['income'];
+            $isCardAccount = $income->account?->type === 'credit_card' || in_array($income->account_id, $cardAccountIds, true);
+
+            if ($isCardAccount && $this->isCardPayment($income) && $this->merge($pair['expense'], $income)) {
+                $merged++;
+            }
+        }
+
+        return $merged;
+    }
+
+    public function isCardPayment(Transaction $income): bool
+    {
+        $text = mb_strtolower($income->description . ' ' . $income->merchant);
+
+        return $income->type === 'income'
+            && (bool) preg_match('/zahlung.{0,25}erhalten|besten dank|vielen dank f[üu]r ihre zahlung|payment received|thank you for your payment/u', $text);
     }
 
     public function count(int $userId): int
