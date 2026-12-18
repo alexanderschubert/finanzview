@@ -221,12 +221,21 @@ class TransactionImportController extends Controller
         Storage::disk('local')->delete($this->path($user->id, $token));
 
         $count = $items->count();
+        $payments = app(\App\Services\TransferMatcher::class)->autoMergeCardPayments($user->id);
+
+        $message = $count === 1
+            ? '1 Buchung wurde importiert.'
+            : "{$count} Buchungen wurden importiert.";
+
+        if ($payments > 0) {
+            $message .= $payments === 1
+                ? ' Eine Kartenzahlung wurde mit der Abbuchung vom Girokonto zur Umbuchung verbunden.'
+                : " {$payments} Kartenzahlungen wurden mit der Abbuchung vom Girokonto zu Umbuchungen verbunden.";
+        }
 
         return redirect()
             ->route('transactions.index', ['account_id' => $account->id])
-            ->with('success', $count === 1
-                ? '1 Buchung wurde importiert.'
-                : "{$count} Buchungen wurden importiert.");
+            ->with('success', $message);
     }
 
 
