@@ -101,7 +101,7 @@ class TransferMatcher
         $text = mb_strtolower($income->description . ' ' . $income->merchant);
 
         return $income->type === 'income'
-            && (bool) preg_match('/zahlung.{0,25}erhalten|besten dank|vielen dank f[üu]r ihre zahlung|payment received|thank you for your payment/u', $text);
+            && (bool) preg_match('/zahlung.{0,25}erhalten|besten dank|vielen dank f[üu]r ihre zahlung|einzug des rechnungsb|payment received|thank you for your payment/u', $text);
     }
 
     public function count(int $userId): int

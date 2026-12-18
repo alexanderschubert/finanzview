@@ -81,4 +81,13 @@ class CardPaymentTransferTest extends TestCase
 
         $this->assertSame(1, app(TransferMatcher::class)->autoMergeCardPayments($this->user->id));
     }
+
+    public function test_visa_collection_text_is_recognized(): void
+    {
+        $visa = $this->account('VISA', 'credit_card');
+        $this->book($this->giro, 'expense', 312.40, '2026-12-04', 'VISA Abbuchung');
+        $this->book($visa, 'income', 312.40, '2026-12-04', 'VISA NR. 420804XXXXXX0720 EINZUG DES RECHNUNGSB 04.12');
+
+        $this->assertSame(1, app(TransferMatcher::class)->autoMergeCardPayments($this->user->id));
+    }
 }
