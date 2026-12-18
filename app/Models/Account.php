@@ -56,6 +56,15 @@ class Account extends Model
     }
 
     /**
+     * Kartenkonto: Konto vom Typ „Kreditkarte“ oder als Kartenkonto einer Kreditkarte hinterlegt.
+     */
+    public function isCardAccount(): bool
+    {
+        return $this->type === 'credit_card'
+            || CreditCard::query()->where('card_account_id', $this->id)->exists();
+    }
+
+    /**
      * Aktueller Kontostand.
      *
      * Startsaldo

@@ -97,8 +97,11 @@ class TransactionImportController extends Controller
 
         $analysis = $this->csv->analyze($content, (array) $request->query('map', []));
 
-        // Ohne Angabe: Vorschlag aus der Kopfzeile (z. B. American Express).
-        $invert = $request->has('invert') ? $request->boolean('invert') : $analysis['invert_suggested'];
+        // Ohne Angabe: Vorschlag aus der Kopfzeile (z. B. American Express); bei Kartenkonten
+        // zusätzlich aus den Beträgen: Karten zeigen Ausgaben als Minus und Gutschriften als Plus.
+        $invertSuggested = $analysis['invert_suggested']
+            || ($account->isCardAccount() && $this->csv->suggestsInvertedByAmounts($analysis));
+        $invert = $request->has('invert') ? $request->boolean('invert') : $invertSuggested;
 
         $items = $this->csv->parse($analysis, $user->id, $account->id, $invert);
 
@@ -125,7 +128,7 @@ class TransactionImportController extends Controller
             'truncated' => count($analysis['rows']) > CsvImportService::MAX_ROWS,
             'fieldLabels' => CsvImportService::FIELD_LABELS,
             'invert' => $invert,
-            'invertSuggested' => $analysis['invert_suggested'],
+            'invertSuggested' => $invertSuggested,
         ]);
     }
 
