@@ -268,4 +268,38 @@ class TransactionImportTest extends TestCase
             ->assertDontSee('Vorzeichen umgekehrt')
             ->assertSee('+2.500,00 €');
     }
+
+    public function test_card_account_import_turns_positive_spending_into_expenses_automatically(): void
+    {
+        $this->account->update(['type' => 'credit_card']);
+
+        // American-Express-Stil: Ausgaben positiv, Zahlung negativ, ohne verräterische Spaltennamen.
+        $csv = "Datum,Beschreibung,Betrag\n05/12/2026,365 Shop BERLIN,\"10,00\"\n04/12/2026,EASYPARK GMBH,\"2,05\"\n03/12/2026,ZAHLUNG/ÜBERWEISUNG ERHALTEN BESTEN DANK,\"-546,18\"\n";
+
+        $this->actingAs($this->user)->get($this->previewUrl($this->upload($csv)))
+            ->assertOk()
+            ->assertSee('−10,00 €')
+            ->assertSee('−2,05 €')
+            ->assertSee('+546,18 €')
+            ->assertSee('Automatisch erkannt');
+    }
+
+    public function test_card_account_with_negative_spending_is_left_as_it_is_and_checking_accounts_are_never_inverted(): void
+    {
+        $this->account->update(['type' => 'credit_card']);
+        $visa = "Datum;Text;Betrag\n05.12.2026;Tankstelle;-60,00\n04.12.2026;Restaurant;-35,50\n03.12.2026;Rückzahlung;12,00\n";
+
+        $this->actingAs($this->user)->get($this->previewUrl($this->upload($visa)))
+            ->assertOk()
+            ->assertSee('−60,00 €')
+            ->assertSee('+12,00 €');
+
+        // Girokonto: positive Mehrheit bleibt Einnahme.
+        $this->account->update(['type' => 'checking']);
+        $salary = "Datum;Text;Betrag\n01.12.2026;Gehalt;2000,00\n02.12.2026;Bonus;300,00\n03.12.2026;Miete;-800,00\n";
+
+        $this->actingAs($this->user)->get($this->previewUrl($this->upload($salary)))
+            ->assertOk()
+            ->assertSee('+2.000,00 €');
+    }
 }
