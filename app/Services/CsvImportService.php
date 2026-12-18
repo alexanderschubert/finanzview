@@ -317,6 +317,39 @@ class CsvImportService
     }
 
     /**
+     * Kreditkarten-Exporte ohne verräterische Spaltennamen (z. B. nur
+     * „Datum, Beschreibung, Betrag“): Überwiegen die positiven Beträge,
+     * stehen die Ausgaben positiv und das Vorzeichen muss umgekehrt werden.
+     * Bei Karten sind Ausgaben fast immer in der Mehrzahl, Gutschriften und
+     * Zahlungen die Ausnahme.
+     */
+    public function suggestsInvertedByAmounts(array $analysis): bool
+    {
+        $column = $analysis['mapping']['amount'] ?? null;
+
+        if ($column === null) {
+            return false;
+        }
+
+        $values = array_map(fn ($row) => (string) ($row[$column] ?? ''), $analysis['rows']);
+        $decimal = $this->detectDecimalSeparator($values);
+        $positive = 0;
+        $negative = 0;
+
+        foreach ($values as $value) {
+            $amount = $this->parseAmount($value, $decimal);
+
+            if ($amount === null || $amount == 0) {
+                continue;
+            }
+
+            $amount > 0 ? $positive++ : $negative++;
+        }
+
+        return $positive > $negative;
+    }
+
+    /**
      * Wandelt die Datenzeilen anhand der Zuordnung in
      * Buchungsvorschläge um.
      *
