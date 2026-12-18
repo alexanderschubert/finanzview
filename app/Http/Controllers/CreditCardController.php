@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\CreditCard;
+use App\Services\TransactionPurgeService;
 use App\Models\FinancialProvider;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -90,7 +91,26 @@ class CreditCardController extends Controller
             'providers' => $this->activeProviders(),
             'accounts' => $accounts,
             'suggestedCardAccountId' => $creditCard->card_account_id ?? $this->suggestCardAccount($creditCard, $accounts),
+            'transactionCount' => app(TransactionPurgeService::class)->countForCard($creditCard),
         ]);
+    }
+
+    /**
+     * Alle Buchungen der Karte (und ihres Kartenkontos) endgültig löschen.
+     */
+    public function purgeTransactions(Request $request, CreditCard $creditCard, TransactionPurgeService $purge): RedirectResponse
+    {
+        $this->authorizeOwner($request, $creditCard);
+
+        if (! TransactionPurgeService::confirmed($request->input('confirm'), $creditCard->name)) {
+            return back()->withErrors(['confirm' => 'Der Name stimmt nicht. Es wurde nichts gelöscht.']);
+        }
+
+        $count = $purge->purgeCard($creditCard);
+
+        return redirect()
+            ->route('credit-cards.edit', $creditCard)
+            ->with('success', number_format($count, 0, ',', '.') . ' ' . ($count === 1 ? 'Buchung' : 'Buchungen') . ' von „' . $creditCard->name . '“ gelöscht.');
     }
 
     public function update(

@@ -210,6 +210,11 @@ Route::delete('/credit-cards/{creditCard}', [
     CreditCardController::class,
     'destroy',
 ])->name('credit-cards.destroy');
+
+Route::post('/credit-cards/{creditCard}/purge-transactions', [
+    CreditCardController::class,
+    'purgeTransactions',
+])->name('credit-cards.purge-transactions');
     Route::get('/dashboard', [
         DashboardController::class,
         'index',
@@ -390,6 +395,7 @@ Route::get('/settings/dashboard', [
 
     Route::get('/search', \App\Http\Controllers\SearchController::class)->name('search');
 
+    Route::post('accounts/{account}/purge-transactions', [AccountController::class, 'purgeTransactions'])->name('accounts.purge-transactions');
     Route::resource('accounts', AccountController::class)->except('show');
 
 
