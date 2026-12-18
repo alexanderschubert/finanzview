@@ -14,6 +14,8 @@
 
     @include('credit-cards._form')
 
+    <x-purge-transactions :action="route('credit-cards.purge-transactions', $creditCard)" :name="$creditCard->name" :count="$transactionCount" :note="$creditCard->card_account_id ? 'Enthalten sind auch die Buchungen des Kartenkontos „' . ($creditCard->cardAccount?->name ?? '') . '“.' : null" />
+
 </div>
 
 @endsection

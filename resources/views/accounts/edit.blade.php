@@ -19,6 +19,8 @@
 
     @include('accounts._form')
 
+    <x-purge-transactions :action="route('accounts.purge-transactions', $account)" :name="$account->name" :count="$transactionCount" />
+
 </div>
 
 @endsection

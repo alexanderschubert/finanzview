@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Account;
 use App\Models\FinancialProvider;
+use App\Services\TransactionPurgeService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -78,7 +79,26 @@ class AccountController extends Controller
         return view('accounts.edit', [
             'account' => $account,
             'providers' => $providers,
+            'transactionCount' => app(TransactionPurgeService::class)->countForAccount($account),
         ]);
+    }
+
+    /**
+     * Alle Buchungen des Kontos endgültig löschen (Name zur Bestätigung).
+     */
+    public function purgeTransactions(Request $request, Account $account, TransactionPurgeService $purge): RedirectResponse
+    {
+        abort_unless($account->user_id === $request->user()->id, 403);
+
+        if (! TransactionPurgeService::confirmed($request->input('confirm'), $account->name)) {
+            return back()->withErrors(['confirm' => 'Der Name stimmt nicht. Es wurde nichts gelöscht.']);
+        }
+
+        $count = $purge->purgeAccount($account);
+
+        return redirect()
+            ->route('accounts.edit', $account)
+            ->with('success', number_format($count, 0, ',', '.') . ' ' . ($count === 1 ? 'Buchung' : 'Buchungen') . ' von „' . $account->name . '“ gelöscht.');
     }
 
     public function update(
