@@ -12,6 +12,7 @@ use App\Models\CreditCard;
 use App\Models\Loan;
 use App\Models\Tag;
 use App\Models\Transaction;
+use App\Support\BackupDates;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -451,7 +452,7 @@ class DataExportController extends Controller
 
         return response(
             json_encode(
-                $payload,
+                BackupDates::normalize($payload),
                 JSON_PRETTY_PRINT |
                 JSON_UNESCAPED_UNICODE |
                 JSON_UNESCAPED_SLASHES
@@ -752,6 +753,8 @@ class DataExportController extends Controller
      */
     private function restoreBackup(array $payload, $user): array
     {
+        $payload = BackupDates::normalize($payload);
+
         $result = [
             'accounts' => 0,
             'categories' => 0,
